@@ -17,13 +17,11 @@ import {
   Database,
   LineChart,
   Briefcase,
-  GraduationCap,
   Sparkles,
   Menu,
   X,
   Sun,
   Moon,
-  ArrowUpRight,
   Layers,
   Compass,
   BookOpen,
@@ -33,17 +31,28 @@ import {
   Eye,
   CheckCircle2,
   PhoneCall,
-  Laptop
+  Laptop,
+  FlaskConical,
+  Microscope,
+  Droplets,
+  ImagePlus,
+  Trash2,
+  GraduationCap,
+  Camera,
+  Award
 } from 'lucide-react';
 
-interface Project {
-  id: number;
+interface PracticePhoto {
+  id: string;
   title: string;
-  category: string;
-  description: string;
-  deliverables: string[];
-  tools: string[];
-  impact: string;
+  subtitle: string;
+  imageUrl: string | null;
+}
+
+interface CertificatePhoto {
+  id: string;
+  title: string;
+  imageUrl: string;
 }
 
 export default function App() {
@@ -51,9 +60,65 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [copiedEmail, setCopiedEmail] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'semua' | 'teknis' | 'nonteknis'>('semua');
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [photoModalOpen, setPhotoModalOpen] = useState<boolean>(false);
+  const [previewPracticePhoto, setPreviewPracticePhoto] = useState<PracticePhoto | null>(null);
+  const [previewCertificate, setPreviewCertificate] = useState<CertificatePhoto | null>(null);
   const [contactSuccess, setContactSuccess] = useState<boolean>(false);
+
+  const defaultPracticePhotos: PracticePhoto[] = [
+    {
+      id: 'praktek-1',
+      title: 'Analisis Bakteri Koloni dalam Air',
+      subtitle: 'Pengujian mikrobiologi & penghitungan koloni sampel air',
+      imageUrl: null
+    },
+    {
+      id: 'praktek-2',
+      title: 'Standarisasi Larutan',
+      subtitle: 'Praktikum titrasi & penentuan konsentrasi larutan baku',
+      imageUrl: null
+    },
+    {
+      id: 'praktek-3',
+      title: 'Distilasi Etanol',
+      subtitle: 'Pemisahan & pemurnian etanol dengan metode distilasi',
+      imageUrl: null
+    },
+    {
+      id: 'praktek-4',
+      title: 'Dokumentasi Praktek Lainnya',
+      subtitle: 'Kegiatan praktikum laboratorium & analisis data',
+      imageUrl: null
+    }
+  ];
+
+  const [practicePhotos, setPracticePhotos] = useState<PracticePhoto[]>(() => {
+    try {
+      const saved = localStorage.getItem('sinta_practice_photos_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved) as PracticePhoto[];
+        return defaultPracticePhotos.map((def) => {
+          const match = parsed.find((item) => item.id === def.id);
+          return match ? { ...def, imageUrl: match.imageUrl } : def;
+        });
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return defaultPracticePhotos;
+  });
+
+  const [certificates, setCertificates] = useState<CertificatePhoto[]>(() => {
+    try {
+      const saved = localStorage.getItem('sinta_certificates_v1');
+      if (saved) {
+        return JSON.parse(saved) as CertificatePhoto[];
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
 
   const [formData, setFormData] = useState({
     name: '',
@@ -62,7 +127,6 @@ export default function App() {
   });
 
   const photoPath = '/assets/aistudio/pas_foto_latar_biru_40a84452.jpeg';
-  const htmlPortfolioPath = '/Portofolio_Sinta_Dwi_Aryani.html';
 
   useEffect(() => {
     if (darkMode) {
@@ -71,6 +135,113 @@ export default function App() {
       document.documentElement.classList.remove('dark');
     }
   }, [darkMode]);
+
+  const savePracticePhotos = (updated: PracticePhoto[]) => {
+    setPracticePhotos(updated);
+    try {
+      localStorage.setItem('sinta_practice_photos_v1', JSON.stringify(updated));
+    } catch {
+      // ignore quota errors
+    }
+  };
+
+  const handlePracticePhotoUpload = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : null;
+      if (result) {
+        const updated = practicePhotos.map((item) =>
+          item.id === id ? { ...item, imageUrl: result } : item
+        );
+        savePracticePhotos(updated);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleRemovePracticePhoto = (id: string) => {
+    const updated = practicePhotos.map((item) =>
+      item.id === id ? { ...item, imageUrl: null } : item
+    );
+    savePracticePhotos(updated);
+  };
+
+  const saveCertificates = (updated: CertificatePhoto[]) => {
+    setCertificates(updated);
+    try {
+      localStorage.setItem('sinta_certificates_v1', JSON.stringify(updated));
+    } catch {
+      // ignore quota errors
+    }
+  };
+
+  const handleCertificateUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+
+    Promise.all(
+      files.map(
+        (file, idx) =>
+          new Promise<CertificatePhoto | null>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const result = typeof reader.result === 'string' ? reader.result : null;
+              if (!result) {
+                resolve(null);
+                return;
+              }
+              const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+              resolve({
+                id: `cert-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+                title: cleanName || `Sertifikat ${certificates.length + idx + 1}`,
+                imageUrl: result
+              });
+            };
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((loaded) => {
+      const valid = loaded.filter((item): item is CertificatePhoto => item !== null);
+      if (valid.length > 0) {
+        saveCertificates([...certificates, ...valid]);
+      }
+    });
+
+    e.target.value = '';
+  };
+
+  const handleReplaceCertificate = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : null;
+      if (result) {
+        const updated = certificates.map((item) =>
+          item.id === id ? { ...item, imageUrl: result } : item
+        );
+        saveCertificates(updated);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleCertificateTitleChange = (id: string, title: string) => {
+    const updated = certificates.map((item) =>
+      item.id === id ? { ...item, title } : item
+    );
+    saveCertificates(updated);
+  };
+
+  const handleRemoveCertificate = (id: string) => {
+    const updated = certificates.filter((item) => item.id !== id);
+    saveCertificates(updated);
+  };
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText('sintaryn27@gmail.com').then(() => {
@@ -90,51 +261,6 @@ export default function App() {
     setContactSuccess(true);
     setTimeout(() => setContactSuccess(false), 5000);
   };
-
-  const projects: Project[] = [
-    {
-      id: 1,
-      title: 'Perancangan Sistem Informasi Inventaris & Stok Barang',
-      category: 'System Analysis & Design',
-      description: 'Analisis kebutuhan operasional inventarisasi gudang, pemodelan alur kerja menggunakan diagram UML (Use Case & Activity Diagram), serta penyusunan skema data stok real-time.',
-      deliverables: [
-        'Diagram Alir Data (DFD) & UML',
-        'Entity Relationship Diagram (ERD) Multi-Entity',
-        'Wireframe Antarmuka Manajemen Barang Masuk & Keluar',
-        'Katalog Kebutuhan Fungsional & Non-Fungsional'
-      ],
-      tools: ['UML Modeling', 'Entity Relationship Diagram', 'Figma', 'System Requirement Analysis'],
-      impact: 'Mempercepat pencatatan mutasi barang dan meminimalisir deviasi selisih stok manual.'
-    },
-    {
-      id: 2,
-      title: 'Model Analisis Data Penjualan Menggunakan Spreadsheet',
-      category: 'Data Analytics',
-      description: 'Pengolahan dan visualisasi data transaksi penjualan komparatif untuk mengidentifikasi produk terlaris, tren pendapatan bulanan, dan margin laba kotor.',
-      deliverables: [
-        'Dashboard Interaktif Pivot Table & Pivot Charts',
-        'Implementasi Rumus Lanjutan (XLOOKUP, INDEX-MATCH, SUMIFS)',
-        'Data Cleansing & Format Standarisasi Transaksi',
-        'Ringkasan Laporan Eksekutif untuk Pengambilan Keputusan'
-      ],
-      tools: ['Spreadsheet / Excel', 'Pivot Charts', 'Statistical Formulas', 'Data Cleaning'],
-      impact: 'Menghasilkan insight visual cepat mengenai segmen produk bernilai tinggi untuk strategi promosi.'
-    },
-    {
-      id: 3,
-      title: 'Perancangan Skema Basis Data Relasional Manajemen Akademik',
-      category: 'Database Management',
-      description: 'Penyusunan struktur basis data relasional hingga bentuk normal ketiga (3NF) guna menjamin integritas data mahasiswa, dosen, mata kuliah, dan kartu hasil studi.',
-      deliverables: [
-        'Normalisasi Data (1NF, 2NF, hingga 3NF)',
-        'Kueri DDL & DML untuk Operasi Transaksional',
-        'Desain Foreign Key & Constraints Integritas Referensial',
-        'Kueri Lanjutan Multi-Table JOIN & Agregasi'
-      ],
-      tools: ['Relational Database (SQL)', '3NF Normalization', 'Relational Schema', 'Data Integrity'],
-      impact: 'Mencegah redundansi data dan mempercepat eksekusi kueri riwayat akademik mahasiswa.'
-    }
-  ];
 
   const technicalSkills = [
     { name: 'Dasar-Dasar Pemrograman', desc: 'Logika algoritma & struktur data dasar', icon: Code2, level: 85 },
@@ -156,23 +282,6 @@ export default function App() {
   return (
     <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'bg-[#121915] text-[#E8EFEA]' : 'bg-[#FAFCFA] text-[#26382E]'}`}>
       
-      {/* Top Notification Bar */}
-      <div className={`${darkMode ? 'bg-[#1C2720] border-[#2E3F35]' : 'bg-[#EAF1EC] border-[#D1DED5]'} border-b px-4 py-2 text-xs text-center flex items-center justify-center gap-2 font-medium`}>
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#4F745F] text-white">
-          <GraduationCap className="w-3 h-3" /> Universitas Komputama Cilacap
-        </span>
-        <span className="hidden sm:inline">|</span>
-        <span className="hidden sm:inline opacity-80">Program Studi Sistem Informasi · Sinta Dwi Aryani</span>
-        <a 
-          href={htmlPortfolioPath}
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="ml-2 underline text-[#C7526D] dark:text-[#E58AA0] hover:opacity-80 inline-flex items-center gap-1 font-semibold"
-        >
-          Lihat File HTML Asli <ArrowUpRight className="w-3 h-3" />
-        </a>
-      </div>
-
       {/* Main Navigation */}
       <header className={`sticky top-0 z-40 backdrop-blur-md border-b transition-colors ${darkMode ? 'bg-[#121915]/90 border-[#26382E]' : 'bg-[#FAFCFA]/90 border-[#E2EBE5]'}`}>
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
@@ -186,11 +295,12 @@ export default function App() {
           {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-7 text-sm font-medium">
             <a href="#profil" className="hover:text-[#4F745F] transition-colors">Profil</a>
-            <a href="#prodi" className="hover:text-[#4F745F] transition-colors">Program Studi</a>
             <a href="#minat" className="hover:text-[#4F745F] transition-colors">Fokus Minat</a>
+            <a href="#pendidikan" className="hover:text-[#4F745F] transition-colors">Pendidikan</a>
             <a href="#skill" className="hover:text-[#4F745F] transition-colors">Keterampilan</a>
-            <a href="#proyek" className="hover:text-[#4F745F] transition-colors">Studi Kasus</a>
-            <a href="#visi" className="hover:text-[#4F745F] transition-colors">Visi Karier</a>
+            <a href="#proyek" className="hover:text-[#4F745F] transition-colors">Project</a>
+            <a href="#pengalaman" className="hover:text-[#4F745F] transition-colors">Pengalaman</a>
+            <a href="#sertifikat" className="hover:text-[#4F745F] transition-colors">Sertifikat</a>
           </nav>
 
           <div className="flex items-center gap-3">
@@ -231,18 +341,18 @@ export default function App() {
               Profil Diri
             </a>
             <a 
-              href="#prodi" 
-              onClick={() => setMobileMenuOpen(false)}
-              className="block py-1 hover:text-[#4F745F]"
-            >
-              Tentang Program Studi
-            </a>
-            <a 
               href="#minat" 
               onClick={() => setMobileMenuOpen(false)}
               className="block py-1 hover:text-[#4F745F]"
             >
               Fokus Minat
+            </a>
+            <a 
+              href="#pendidikan" 
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-1 hover:text-[#4F745F]"
+            >
+              Pendidikan
             </a>
             <a 
               href="#skill" 
@@ -256,14 +366,21 @@ export default function App() {
               onClick={() => setMobileMenuOpen(false)}
               className="block py-1 hover:text-[#4F745F]"
             >
-              Studi Kasus Proyek
+              Project
             </a>
             <a 
-              href="#visi" 
+              href="#pengalaman" 
               onClick={() => setMobileMenuOpen(false)}
               className="block py-1 hover:text-[#4F745F]"
             >
-              Visi & Tujuan Karier
+              Pengalaman
+            </a>
+            <a 
+              href="#sertifikat" 
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-1 hover:text-[#4F745F]"
+            >
+              Sertifikat
             </a>
             <a 
               href="#kontak" 
@@ -454,238 +571,261 @@ export default function App() {
 
         {/* SECTION 1: PROFIL DIRI */}
         <section id="profil" className="max-w-6xl mx-auto px-5 py-20">
-          <div className="space-y-3">
+          <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
               01 · Profil Diri
             </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight max-w-3xl leading-snug">
-              Membangun Pola Pikir Analitis & Sistematis untuk Menghasilkan Solusi Digital
-            </h2>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-8 mt-10">
-            <div className="lg:col-span-7 space-y-5 leading-relaxed text-base">
-              <p className={darkMode ? 'text-[#A3B5AA]' : 'text-[#4A5D52]'}>
-                Saya <strong>Sinta Dwi Aryani</strong> merupakan mahasiswa Universitas Komputama Cilacap Program Studi Sistem Informasi yang memiliki ketertarikan pada perkembangan teknologi informasi, pengelolaan data, dan pengembangan sistem digital.
-              </p>
-              <p className={darkMode ? 'text-[#A3B5AA]' : 'text-[#4A5D52]'}>
-                Saya tertarik mempelajari bagaimana teknologi dapat dimanfaatkan untuk menyelesaikan permasalahan operasional, meningkatkan efisiensi pekerjaan, serta mendukung pengambilan keputusan dalam dunia bisnis. Sebagai mahasiswa, saya terus berupaya mengembangkan kemampuan berpikir logis, analitis, dan sistematis melalui proses pembelajaran serta praktik terarah secara bertahap.
-              </p>
-              
-              <div className="grid sm:grid-cols-2 gap-4 pt-2">
-                <div className={`p-4 rounded-xl border ${darkMode ? 'bg-[#18231D] border-[#2A3B31]' : 'bg-[#FAFCFA] border-[#DCE6E0]'}`}>
-                  <p className="text-xs font-semibold text-[#4F745F]">Institusi Pendidikan</p>
-                  <p className="font-bold text-sm mt-1">Universitas Komputama Cilacap</p>
-                </div>
-                <div className={`p-4 rounded-xl border ${darkMode ? 'bg-[#18231D] border-[#2A3B31]' : 'bg-[#FAFCFA] border-[#DCE6E0]'}`}>
-                  <p className="text-xs font-semibold text-[#4F745F]">Program Studi</p>
-                  <p className="font-bold text-sm mt-1">Sistem Informasi (Strata 1)</p>
-                </div>
+          <div className="mt-6 space-y-5 leading-relaxed text-base max-w-4xl">
+            <p className={darkMode ? 'text-[#A3B5AA]' : 'text-[#4A5D52]'}>
+              Saya <strong>Sinta Dwi Aryani</strong> merupakan mahasiswa Universitas Komputama Cilacap Program Studi Sistem Informasi yang memiliki ketertarikan pada perkembangan teknologi informasi, pengelolaan data, dan pengembangan sistem digital.
+            </p>
+            <p className={darkMode ? 'text-[#A3B5AA]' : 'text-[#4A5D52]'}>
+              Saya tertarik mempelajari bagaimana teknologi dapat dimanfaatkan untuk menyelesaikan permasalahan operasional, meningkatkan efisiensi pekerjaan, serta mendukung pengambilan keputusan dalam dunia bisnis. Sebagai mahasiswa, saya terus berupaya mengembangkan kemampuan berpikir logis, analitis, dan sistematis melalui proses pembelajaran serta praktik terarah secara bertahap.
+            </p>
+            
+            <div className="grid sm:grid-cols-2 gap-4 pt-2">
+              <div className={`p-4 rounded-xl border ${darkMode ? 'bg-[#18231D] border-[#2A3B31]' : 'bg-[#FAFCFA] border-[#DCE6E0]'}`}>
+                <p className="text-xs font-semibold text-[#4F745F]">Institusi Pendidikan</p>
+                <p className="font-bold text-sm mt-1">Universitas Komputama Cilacap</p>
               </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <blockquote className={`p-7 rounded-2xl border relative ${darkMode ? 'bg-[#251A1E] border-[#552E38] text-[#F3D7DF]' : 'bg-[#FDF2F4] border-[#F5D0D9] text-[#78283D]'}`}>
-                <div className="text-4xl font-serif text-[#C7526D] mb-2 leading-none">“</div>
-                <p className="italic text-base sm:text-lg leading-relaxed font-medium">
-                  Bagi saya, teknologi bukan sekadar rangkaian kode atau infrastruktur, melainkan instrumen solutif untuk menyederhanakan alur kerja yang kompleks dan memberdayakan para pengambil keputusan.
-                </p>
-                <footer className="mt-4 pt-4 border-t border-[#F5D0D9] dark:border-[#552E38] text-xs font-bold uppercase tracking-wider text-[#C7526D]">
-                  — Sinta Dwi Aryani
-                </footer>
-              </blockquote>
+              <div className={`p-4 rounded-xl border ${darkMode ? 'bg-[#18231D] border-[#2A3B31]' : 'bg-[#FAFCFA] border-[#DCE6E0]'}`}>
+                <p className="text-xs font-semibold text-[#4F745F]">Program Studi</p>
+                <p className="font-bold text-sm mt-1">Sistem Informasi (Strata 1)</p>
+              </div>
             </div>
           </div>
 
-          {/* Three Mindset Cards */}
-          <div className="grid sm:grid-cols-3 gap-5 mt-10">
-            <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
-              <div className="w-10 h-10 rounded-xl bg-[#4F745F]/15 text-[#4F745F] dark:text-[#6F9A82] flex items-center justify-center mb-4">
-                <Code2 className="w-5 h-5" />
+          {/* Empat Kartu Minat & Bidang Pengembangan */}
+          <div id="minat" className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-10">
+              {/* Card A */}
+              <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
+                <div>
+                  <span className="inline-block w-8 h-8 rounded-lg bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0] font-extrabold text-sm text-center leading-8">
+                    A
+                  </span>
+                  <h4 className="font-bold text-lg mt-3">Pengembangan Sistem Informasi</h4>
+                  <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                    Mempelajari proses analisis kebutuhan, perancangan, dan pengembangan sistem yang dapat membantu pengguna menjalankan aktivitas secara lebih terstruktur.
+                  </p>
+                </div>
+                <div className="mt-5 pt-3 border-t border-[#E2EBE5] dark:border-[#2A3B31] text-xs font-semibold text-[#4F745F]">
+                  System Analyst Track
+                </div>
               </div>
-              <h3 className="font-bold text-lg">Pola Pikir Logis</h3>
-              <p className={`text-sm mt-2 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                Menelaah dan membedah alur data serta permasalahan sistematis dengan langkah demi langkah terukur.
-              </p>
-            </div>
 
-            <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
-              <div className="w-10 h-10 rounded-xl bg-[#C7526D]/15 text-[#C7526D] dark:text-[#E58AA0] flex items-center justify-center mb-4">
-                <Briefcase className="w-5 h-5" />
+              {/* Card B */}
+              <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
+                <div>
+                  <span className="inline-block w-8 h-8 rounded-lg bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0] font-extrabold text-sm text-center leading-8">
+                    B
+                  </span>
+                  <h4 className="font-bold text-lg mt-3">Analisis dan Pengelolaan Data</h4>
+                  <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                    Mempelajari cara mengumpulkan, mengolah, menyimpan, dan menganalisis data agar dapat menghasilkan informasi yang berguna untuk pengambilan keputusan.
+                  </p>
+                </div>
+                <div className="mt-5 pt-3 border-t border-[#E2EBE5] dark:border-[#2A3B31] text-xs font-semibold text-[#4F745F]">
+                  Data Analyst Track
+                </div>
               </div>
-              <h3 className="font-bold text-lg">Berorientasi Nilai Bisnis</h3>
-              <p className={`text-sm mt-2 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                Fokus menghasilkan solusi teknologi yang aplikatif, efisien dalam biaya, serta memberi nilai tambah nyata.
-              </p>
-            </div>
 
-            <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
-              <div className="w-10 h-10 rounded-xl bg-[#4F745F]/15 text-[#4F745F] dark:text-[#6F9A82] flex items-center justify-center mb-4">
-                <Compass className="w-5 h-5" />
+              {/* Card C */}
+              <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
+                <div>
+                  <span className="inline-block w-8 h-8 rounded-lg bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0] font-extrabold text-sm text-center leading-8">
+                    C
+                  </span>
+                  <h4 className="font-bold text-lg mt-3">Pemrograman &amp; Aplikasi</h4>
+                  <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                    Mempelajari logika pemrograman dan pengembangan aplikasi sebagai sarana untuk menciptakan solusi digital yang stabil dan mudah dipelihara.
+                  </p>
+                </div>
+                <div className="mt-5 pt-3 border-t border-[#E2EBE5] dark:border-[#2A3B31] text-xs font-semibold text-[#4F745F]">
+                  Software Engineering
+                </div>
               </div>
-              <h3 className="font-bold text-lg">Pembelajar Adaptif</h3>
-              <p className={`text-sm mt-2 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                Cepat menyerap perkakas dan metodologi baru seiring laju perkembangan teknologi informasi yang pesat.
-              </p>
-            </div>
+
+              {/* Card D */}
+              <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
+                <div>
+                  <span className="inline-block w-8 h-8 rounded-lg bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0] font-extrabold text-sm text-center leading-8">
+                    D
+                  </span>
+                  <h4 className="font-bold text-lg mt-3">Teknologi untuk Bisnis</h4>
+                  <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                    Mempelajari bagaimana teknologi dapat digunakan untuk meningkatkan efisiensi operasional, mengelola transaksi, dan mendukung perkembangan suatu usaha.
+                  </p>
+                </div>
+                <div className="mt-5 pt-3 border-t border-[#E2EBE5] dark:border-[#2A3B31] text-xs font-semibold text-[#4F745F]">
+                  Business IT Strategy
+                </div>
+              </div>
           </div>
         </section>
 
-        {/* SECTION 2: TENTANG PROGRAM STUDI */}
-        <section id="prodi" className={`py-20 border-y ${darkMode ? 'bg-[#16201A] border-[#26382E]' : 'bg-[#F3F7F4] border-[#D1DED5]'}`}>
+        {/* SECTION 2: PENDIDIKAN */}
+        <section id="pendidikan" className={`py-16 border-y ${darkMode ? 'bg-[#16201A] border-[#26382E]' : 'bg-[#F3F7F4] border-[#D1DED5]'}`}>
           <div className="max-w-6xl mx-auto px-5">
             <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
-              02 · Tentang Program Studi
+              02 · Pendidikan
             </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-3 max-w-3xl leading-snug">
-              Konvergensi Strategis: Teknologi Informasi, Bisnis, dan Manajemen
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-2">
+              Riwayat Pendidikan &amp; Praktikum
             </h2>
-            <p className={`mt-5 max-w-4xl text-base sm:text-lg leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#4A5D52]'}`}>
-              Sistem Informasi merupakan bidang ilmu yang menggabungkan teknologi informasi, bisnis, dan manajemen untuk menghasilkan solusi yang sesuai dengan kebutuhan pengguna. Dalam program studi ini, saya mempelajari dasar-dasar pemrograman, pengelolaan basis data, analisis dan perancangan sistem, serta pemanfaatan teknologi untuk mendukung proses bisnis. Melalui pembelajaran tersebut, saya ingin memahami tidak hanya bagaimana suatu sistem dibangun, tetapi juga bagaimana sistem tersebut dapat memberikan manfaat nyata, meningkatkan produktivitas, dan membantu menyelesaikan permasalahan secara efektif.
+            <p className={`mt-3 max-w-3xl text-sm sm:text-base leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#4A5D52]'}`}>
+              Perpaduan latar belakang ketelitian pengujian laboratorium di <strong className={darkMode ? 'text-[#E8EFEA]' : 'text-[#26382E]'}>SMK Farmasi Majenang</strong> dan pengembangan solusi digital di <strong className={darkMode ? 'text-[#E8EFEA]' : 'text-[#26382E]'}>Universitas Komputama Cilacap</strong>.
             </p>
 
-            <div className="grid md:grid-cols-3 gap-6 mt-10">
-              <div className={`p-7 rounded-2xl border transition-all ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0]'}`}>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#4F745F]/20 text-[#4F745F] dark:text-[#6F9A82] flex items-center justify-center font-bold">
-                    <Laptop className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-lg">Teknologi Informasi</h3>
-                </div>
-                <p className={`text-sm leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Pemrograman · Basis Data Relasional · Arsitektur Infrastruktur & Keamanan Sistem
-                </p>
-                <div className="mt-4 pt-3 border-t border-dashed border-[#D1DED5] dark:border-[#33463B] text-xs font-semibold text-[#4F745F]">
-                  Pondasi Logika Digital
-                </div>
+            {/* Rangkaian Pendidikan Singkat & Jelas */}
+            <div className="grid md:grid-cols-2 gap-5 mt-7">
+              <div className={`p-6 rounded-2xl border ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0]">
+                  <FlaskConical className="w-3.5 h-3.5" /> SMK Farmasi Majenang
+                </span>
+                <h3 className="font-bold text-base mt-3">Jurusan Analisis Pengujian Laboratorium</h3>
+                <ul className={`mt-3 space-y-1.5 text-sm ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                  <li className="flex items-start gap-2">
+                    <Microscope className="w-4 h-4 text-[#C7526D] shrink-0 mt-0.5" />
+                    <span>Menganalisis bakteri koloni dalam air</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <FlaskConical className="w-4 h-4 text-[#C7526D] shrink-0 mt-0.5" />
+                    <span>Standarisasi larutan &amp; pengujian kimia analitik</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Droplets className="w-4 h-4 text-[#C7526D] shrink-0 mt-0.5" />
+                    <span>Distilasi etanol, dll.</span>
+                  </li>
+                </ul>
               </div>
 
-              <div className={`p-7 rounded-2xl border transition-all ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0]'}`}>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#C7526D]/20 text-[#C7526D] dark:text-[#E58AA0] flex items-center justify-center font-bold">
-                    <Building2 className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-lg">Bisnis & Manajemen</h3>
-                </div>
-                <p className={`text-sm leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Pemodelan Proses Bisnis · Analisis Biaya & Manfaat · Efisiensi Rantai Pasok Operasional
+              <div className={`p-6 rounded-2xl border ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#4F745F]/15 text-[#4F745F] dark:text-[#7EB595]">
+                  <GraduationCap className="w-3.5 h-3.5" /> Universitas Komputama Cilacap
+                </span>
+                <h3 className="font-bold text-base mt-3">Program Studi Sistem Informasi</h3>
+                <ul className={`mt-3 space-y-1.5 text-sm ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                  <li className="flex items-start gap-2">
+                    <Laptop className="w-4 h-4 text-[#4F745F] shrink-0 mt-0.5" />
+                    <span>Dasar pemrograman &amp; pengelolaan basis data</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Building2 className="w-4 h-4 text-[#4F745F] shrink-0 mt-0.5" />
+                    <span>Analisis, perancangan sistem &amp; proses bisnis</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <User className="w-4 h-4 text-[#4F745F] shrink-0 mt-0.5" />
+                    <span>Solusi teknologi sesuai kebutuhan pengguna</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Kolom Foto Praktek */}
+            <div className="mt-10">
+              <div className="mb-4">
+                <h3 className="text-lg font-bold tracking-tight">
+                  Foto Praktek
+                </h3>
+                <p className={`text-xs mt-0.5 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                  Klik kolom di bawah untuk menambahkan atau melihat foto dokumentasi praktek.
                 </p>
-                <div className="mt-4 pt-3 border-t border-dashed border-[#D1DED5] dark:border-[#33463B] text-xs font-semibold text-[#C7526D]">
-                  Pemberi Arah Strategis
-                </div>
               </div>
 
-              <div className={`p-7 rounded-2xl border transition-all ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0]'}`}>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#4F745F]/20 text-[#4F745F] dark:text-[#6F9A82] flex items-center justify-center font-bold">
-                    <User className="w-5 h-5" />
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {practicePhotos.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`rounded-2xl border overflow-hidden flex flex-col justify-between transition-all ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}
+                  >
+                    <div className="relative aspect-[4/3] bg-[#EAF1EC] dark:bg-[#131C17] group">
+                      {item.imageUrl ? (
+                        <>
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            onClick={() => setPreviewPracticePhoto(item)}
+                            className="w-full h-full object-cover cursor-pointer transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPracticePhoto(item)}
+                              title="Perbesar foto"
+                              className="p-1.5 rounded-lg bg-black/55 text-white hover:bg-black/75 backdrop-blur-sm transition-colors"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePracticePhoto(item.id)}
+                              title="Hapus foto"
+                              className="p-1.5 rounded-lg bg-rose-600/85 text-white hover:bg-rose-700 backdrop-blur-sm transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <label className="w-full h-full flex flex-col items-center justify-center p-4 text-center cursor-pointer border-2 border-dashed border-transparent hover:border-[#4F745F]/50 transition-colors">
+                          <div className="w-11 h-11 rounded-full bg-[#4F745F]/15 text-[#4F745F] dark:text-[#7EB595] flex items-center justify-center mb-2.5">
+                            <Camera className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-bold text-[#4F745F] dark:text-[#7EB595]">
+                            + Tambah Foto Praktek
+                          </span>
+                          <span className={`text-[11px] mt-1 ${darkMode ? 'text-[#869E90]' : 'text-[#6A8073]'}`}>
+                            Klik untuk unggah gambar
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handlePracticePhotoUpload(item.id, e)}
+                          />
+                        </label>
+                      )}
+                    </div>
+
+                    <div className="p-4 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="font-bold text-sm leading-snug">{item.title}</h4>
+                        <p className={`text-xs mt-1 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                          {item.subtitle}
+                        </p>
+                      </div>
+                      {item.imageUrl && (
+                        <label className="mt-3 pt-2.5 border-t border-[#E2EBE5] dark:border-[#2A3B31] inline-flex items-center gap-1.5 text-xs font-semibold text-[#4F745F] dark:text-[#7EB595] hover:underline cursor-pointer">
+                          <ImagePlus className="w-3.5 h-3.5" /> Ganti Foto
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handlePracticePhotoUpload(item.id, e)}
+                          />
+                        </label>
+                      )}
+                    </div>
                   </div>
-                  <h3 className="font-bold text-lg">Kebutuhan Pengguna</h3>
-                </div>
-                <p className={`text-sm leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Human-Centered Design · Pengalaman Pengguna (UX) · Peningkatan Produktivitas Kerja
-                </p>
-                <div className="mt-4 pt-3 border-t border-dashed border-[#D1DED5] dark:border-[#33463B] text-xs font-semibold text-[#4F745F]">
-                  Fokus Solusi Nyata
-                </div>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
-        {/* SECTION 3: FOKUS MINAT */}
-        <section id="minat" className="max-w-6xl mx-auto px-5 py-20">
-          <div className="space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
-              03 · Minat & Bidang Pengembangan
-            </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-              Empat Pilar Keahlian yang Terus Dikembangkan
-            </h2>
-            <p className={`text-sm sm:text-base max-w-2xl ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-              Fokus pembelajaran komprehensif yang dirancang untuk mengintegrasikan teknis komputasi dan kebutuhan strategis organisasi.
-            </p>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-10">
-            {/* Card A */}
-            <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
-              <div>
-                <span className="inline-block w-8 h-8 rounded-lg bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0] font-extrabold text-sm text-center leading-8">
-                  A
-                </span>
-                <h3 className="font-bold text-lg mt-3">Pengembangan Sistem Informasi</h3>
-                <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Mempelajari proses analisis kebutuhan, perancangan, dan pengembangan sistem yang dapat membantu pengguna menjalankan aktivitas secara lebih terstruktur.
-                </p>
-              </div>
-              <div className="mt-5 pt-3 border-t border-[#E2EBE5] dark:border-[#2A3B31] text-xs font-semibold text-[#4F745F]">
-                System Analyst Track
-              </div>
+        {/* SECTION 3: KETERAMPILAN */}
+        <section id="skill" className="max-w-6xl mx-auto px-5 py-20">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
+                03 · Keterampilan
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                Matriks Keterampilan
+              </h2>
             </div>
-
-            {/* Card B */}
-            <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
-              <div>
-                <span className="inline-block w-8 h-8 rounded-lg bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0] font-extrabold text-sm text-center leading-8">
-                  B
-                </span>
-                <h3 className="font-bold text-lg mt-3">Analisis dan Pengelolaan Data</h3>
-                <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Mempelajari cara mengumpulkan, mengolah, menyimpan, dan menganalisis data agar dapat menghasilkan informasi yang berguna untuk pengambilan keputusan.
-                </p>
-              </div>
-              <div className="mt-5 pt-3 border-t border-[#E2EBE5] dark:border-[#2A3B31] text-xs font-semibold text-[#4F745F]">
-                Data Analyst Track
-              </div>
-            </div>
-
-            {/* Card C */}
-            <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
-              <div>
-                <span className="inline-block w-8 h-8 rounded-lg bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0] font-extrabold text-sm text-center leading-8">
-                  C
-                </span>
-                <h3 className="font-bold text-lg mt-3">Pemrograman & Aplikasi</h3>
-                <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Mempelajari logika pemrograman dan pengembangan aplikasi sebagai sarana untuk menciptakan solusi digital yang stabil dan mudah dipelihara.
-                </p>
-              </div>
-              <div className="mt-5 pt-3 border-t border-[#E2EBE5] dark:border-[#2A3B31] text-xs font-semibold text-[#4F745F]">
-                Software Engineering
-              </div>
-            </div>
-
-            {/* Card D */}
-            <div className={`p-6 rounded-2xl border transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F] shadow-sm'}`}>
-              <div>
-                <span className="inline-block w-8 h-8 rounded-lg bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0] font-extrabold text-sm text-center leading-8">
-                  D
-                </span>
-                <h3 className="font-bold text-lg mt-3">Teknologi untuk Bisnis</h3>
-                <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Mempelajari bagaimana teknologi dapat digunakan untuk meningkatkan efisiensi operasional, mengelola transaksi, dan mendukung perkembangan suatu usaha.
-                </p>
-              </div>
-              <div className="mt-5 pt-3 border-t border-[#E2EBE5] dark:border-[#2A3B31] text-xs font-semibold text-[#4F745F]">
-                Business IT Strategy
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 4: KETERAMPILAN */}
-        <section id="skill" className={`py-20 border-y ${darkMode ? 'bg-[#16201A] border-[#26382E]' : 'bg-[#F3F7F4] border-[#D1DED5]'}`}>
-          <div className="max-w-6xl mx-auto px-5">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
-                  04 · Keterampilan
-                </p>
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-                  Matriks Keterampilan
-                </h2>
-              </div>
 
               {/* Tabs */}
               <div className="inline-flex p-1 rounded-xl bg-white dark:bg-[#1D2B23] border border-[#D1DED5] dark:border-[#33463B] text-xs font-semibold">
@@ -789,132 +929,245 @@ export default function App() {
                 </div>
               )}
 
+          </div>
+        </section>
+
+        {/* SECTION 4: PROJECT */}
+        <section id="proyek" className={`py-20 border-y ${darkMode ? 'bg-[#16201A] border-[#26382E]' : 'bg-[#F3F7F4] border-[#D1DED5]'}`}>
+          <div className="max-w-6xl mx-auto px-5">
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
+                04 · Project
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                Analisis Studi Kasus UMKM
+              </h2>
+              <p className={`text-base max-w-3xl leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                Analisis studi kasus UMKM untuk mengidentifikasi permasalahan operasional, seperti pencatatan penjualan, pengelolaan keuangan, dan pemantauan stok bahan baku, sebagai upaya meningkatkan efisiensi usaha.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-6 mt-10">
+              <div className={`p-6 rounded-2xl border ${darkMode ? 'bg-[#18231D] border-[#2E3F35]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}>
+                <div className="flex items-center gap-2.5 font-bold text-base text-[#4F745F] dark:text-[#7EB595]">
+                  <div className="w-9 h-9 rounded-xl bg-[#4F745F]/15 flex items-center justify-center">
+                    <LineChart className="w-4 h-4" />
+                  </div>
+                  <span>Pencatatan Penjualan</span>
+                </div>
+                <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                  Menelusuri proses pencatatan transaksi harian agar data penjualan tersusun rapi, akurat, dan mudah dievaluasi.
+                </p>
+              </div>
+
+              <div className={`p-6 rounded-2xl border ${darkMode ? 'bg-[#18231D] border-[#2E3F35]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}>
+                <div className="flex items-center gap-2.5 font-bold text-base text-[#C7526D] dark:text-[#E58AA0]">
+                  <div className="w-9 h-9 rounded-xl bg-[#C7526D]/15 flex items-center justify-center">
+                    <Briefcase className="w-4 h-4" />
+                  </div>
+                  <span>Pengelolaan Keuangan</span>
+                </div>
+                <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                  Menganalisis alur pemasukan, pengeluaran, dan rekapitulasi keuangan untuk mendukung keputusan bisnis usaha.
+                </p>
+              </div>
+
+              <div className={`p-6 rounded-2xl border ${darkMode ? 'bg-[#18231D] border-[#2E3F35]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}>
+                <div className="flex items-center gap-2.5 font-bold text-base text-[#4F745F] dark:text-[#7EB595]">
+                  <div className="w-9 h-9 rounded-xl bg-[#4F745F]/15 flex items-center justify-center">
+                    <Layers className="w-4 h-4" />
+                  </div>
+                  <span>Pemantauan Stok Bahan Baku</span>
+                </div>
+                <p className={`text-sm mt-3 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                  Mengidentifikasi kendala ketersediaan bahan baku agar pengendalian persediaan lebih terkontrol dan efisien.
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* SECTION 5: STUDI KASUS PROYEK */}
-        <section id="proyek" className="max-w-6xl mx-auto px-5 py-20">
-          <div className="space-y-3">
+        {/* SECTION 5: PENGALAMAN */}
+        <section id="pengalaman" className="max-w-6xl mx-auto px-5 py-20">
+          <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
-              05 · Studi Kasus Proyek
+              05 · Pengalaman
             </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-              Eksplorasi Proyek & Portofolio Karya
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-2">
+              Pengalaman PKL di Pabrik Gondorukem dan Terpentin
             </h2>
-            <p className={`text-base max-w-3xl ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-              Representasi implementasi praktis konsep Sistem Informasi mulai dari analisis perancangan, pengelolaan basis data, hingga visualisasi data operasional.
+            <p className={`text-base max-w-4xl leading-relaxed mt-4 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+              Melaksanakan Praktik Kerja Lapangan (PKL) di Pabrik Gondorukem dan Terpentin dengan melakukan pengujian kualitas getah pinus sebagai bahan baku produksi gondorukem, meliputi pengujian warna, titik lunak, dan kadar kotoran gondorukem, serta pengujian kadar air dan bagian yang menguap pada terpentin.
             </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6 mt-10">
-            {projects.map((proj) => (
-              <div
-                key={proj.id}
-                onClick={() => setSelectedProject(proj)}
-                className={`p-6 rounded-2xl border flex flex-col justify-between cursor-pointer transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg ${darkMode ? 'bg-[#18231D] border-[#2E3F35] hover:border-[#6F9A82]' : 'bg-white border-[#DCE6E0] hover:border-[#4F745F]'}`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0]">
-                      Proyek 0{proj.id}
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#4F745F] dark:text-[#7EB595]">
-                      {proj.category}
-                    </span>
-                  </div>
-
-                  <h3 className="font-bold text-lg mt-4 leading-snug">
-                    {proj.title}
-                  </h3>
-                  <p className={`text-xs mt-3 leading-relaxed line-clamp-3 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                    {proj.description}
-                  </p>
-                </div>
-
-                <div className="mt-6 pt-4 border-t border-[#E2EBE5] dark:border-[#2A3B31]">
-                  <div className="flex flex-wrap gap-1.5 mb-3">
-                    {proj.tools.slice(0, 2).map((tool, tidx) => (
-                      <span key={tidx} className="text-[10px] px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-medium">
-                        {tool}
-                      </span>
-                    ))}
-                    {proj.tools.length > 2 && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 font-medium">
-                        +{proj.tools.length - 2}
-                      </span>
-                    )}
-                  </div>
-
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F745F] dark:text-[#6F9A82] group">
-                    Buka Detail Proyek <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* SECTION 6: VISI & TUJUAN KARIER */}
-        <section id="visi" className={`py-20 border-y ${darkMode ? 'bg-[#16201A] border-[#26382E]' : 'bg-[#F3F7F4] border-[#D1DED5]'}`}>
-          <div className="max-w-6xl mx-auto px-5">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
-              06 · Visi & Tujuan Karier
-            </p>
-            
-            <blockquote className="text-2xl sm:text-3xl font-bold leading-snug mt-4 max-w-4xl">
-              “Menjadi individu yang kompeten di bidang Sistem Informasi, mampu beradaptasi dengan perkembangan teknologi, serta dapat memberikan kontribusi melalui pemanfaatan teknologi yang tepat guna.”
-            </blockquote>
 
             <div className="grid md:grid-cols-2 gap-6 mt-10">
-              <div className={`p-7 rounded-2xl border ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0]'}`}>
-                <h3 className="font-bold text-lg flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-[#4F745F]" /> Komitmen Pencapaian
+              <div className={`p-7 rounded-2xl border ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}>
+                <h3 className="font-bold text-lg flex items-center gap-2 text-[#4F745F] dark:text-[#7EB595]">
+                  <FlaskConical className="w-5 h-5" /> Pengujian Getah Pinus &amp; Gondorukem
                 </h3>
+                <p className={`mt-2 text-sm leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                  Melakukan pengujian kualitas getah pinus sebagai bahan baku produksi serta pemeriksaan mutu gondorukem, meliputi:
+                </p>
                 <ul className={`mt-4 space-y-3 text-sm ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
                   <li className="flex items-start gap-2.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#4F745F] mt-2 shrink-0" />
-                    <span>Meningkatkan kemampuan teknis analitis secara berkelanjutan melalui praktik nyata.</span>
+                    <CheckCircle2 className="w-4 h-4 text-[#4F745F] mt-0.5 shrink-0" />
+                    <span>Pengujian <strong>warna</strong> gondorukem</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#4F745F] mt-2 shrink-0" />
-                    <span>Memperluas wawasan inovasi teknologi informasi dan otomatisasi proses bisnis modern.</span>
+                    <CheckCircle2 className="w-4 h-4 text-[#4F745F] mt-0.5 shrink-0" />
+                    <span>Pengujian <strong>titik lunak</strong> gondorukem</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#4F745F] mt-2 shrink-0" />
-                    <span>Membangun portofolio pengalaman solid melalui studi kasus sistem nyata dan kolaborasi tim.</span>
+                    <CheckCircle2 className="w-4 h-4 text-[#4F745F] mt-0.5 shrink-0" />
+                    <span>Pengujian <strong>kadar kotoran</strong> gondorukem</span>
                   </li>
                 </ul>
               </div>
 
               <div className={`p-7 rounded-2xl border ${darkMode ? 'bg-[#251A1E] border-[#552E38]' : 'bg-[#FDF2F4] border-[#F5D0D9]'}`}>
                 <h3 className="font-bold text-lg text-[#C7526D] dark:text-[#E58AA0] flex items-center gap-2">
-                  <Sparkles className="w-5 h-5" /> Target Peran Masa Depan
+                  <Droplets className="w-5 h-5" /> Pengujian Kualitas Terpentin
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-current opacity-90">
-                  Fokus aspirasi profesional masa depan yang selaras dengan kurikulum Sistem Informasi:
+                <p className="mt-2 text-sm leading-relaxed text-current opacity-90">
+                  Melakukan pemeriksaan parameter mutu laboratorium pada produk terpentin hasil pengolahan, meliputi:
                 </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <span className="px-3 py-1.5 rounded-xl font-bold text-xs bg-white/80 dark:bg-black/30 border border-[#F5D0D9] dark:border-[#552E38] text-[#C7526D] dark:text-[#E58AA0]">
-                    System Analyst
-                  </span>
-                  <span className="px-3 py-1.5 rounded-xl font-bold text-xs bg-white/80 dark:bg-black/30 border border-[#F5D0D9] dark:border-[#552E38] text-[#C7526D] dark:text-[#E58AA0]">
-                    Data Analyst
-                  </span>
-                  <span className="px-3 py-1.5 rounded-xl font-bold text-xs bg-white/80 dark:bg-black/30 border border-[#F5D0D9] dark:border-[#552E38] text-[#C7526D] dark:text-[#E58AA0]">
-                    Information Systems Developer
-                  </span>
-                </div>
+                <ul className="mt-4 space-y-3 text-sm text-current opacity-90">
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#C7526D] dark:text-[#E58AA0] mt-0.5 shrink-0" />
+                    <span>Pengujian <strong>kadar air</strong> pada terpentin</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#C7526D] dark:text-[#E58AA0] mt-0.5 shrink-0" />
+                    <span>Pengujian <strong>bagian yang menguap</strong> pada terpentin</span>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
         </section>
 
+        {/* SECTION 6: SERTIFIKAT */}
+        <section id="sertifikat" className={`py-20 border-y ${darkMode ? 'bg-[#16201A] border-[#26382E]' : 'bg-[#F3F7F4] border-[#D1DED5]'}`}>
+          <div className="max-w-6xl mx-auto px-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
+                  06 · Sertifikat
+                </p>
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-2">
+                  Dokumentasi Sertifikat
+                </h2>
+                <p className={`text-sm sm:text-base max-w-3xl leading-relaxed mt-3 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                  Unggah dan tampilkan foto sertifikat PKL, pelatihan, maupun pencapaian akademik di sini.
+                </p>
+              </div>
+
+              <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#4F745F] hover:bg-[#3F5E4C] text-white shadow-sm cursor-pointer transition-all self-start sm:self-auto shrink-0">
+                <ImagePlus className="w-4 h-4" /> Tambah Foto Sertifikat
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={handleCertificateUpload}
+                />
+              </label>
+            </div>
+
+            {certificates.length === 0 ? (
+              <label className={`mt-8 rounded-2xl border-2 border-dashed p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${darkMode ? 'bg-[#18231D] border-[#344C3D] hover:border-[#6F9A82]' : 'bg-white border-[#C8D8CE] hover:border-[#4F745F]'}`}>
+                <div className="w-14 h-14 rounded-2xl bg-[#4F745F]/15 text-[#4F745F] dark:text-[#7EB595] flex items-center justify-center mb-3">
+                  <Award className="w-7 h-7" />
+                </div>
+                <p className="font-bold text-base">
+                  Klik untuk Memasukkan Foto Sertifikat
+                </p>
+                <p className={`text-xs mt-1.5 max-w-md ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                  Mendukung format gambar (.jpg, .png, .jpeg). Anda dapat memilih satu atau beberapa foto sertifikat sekaligus.
+                </p>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={handleCertificateUpload}
+                />
+              </label>
+            ) : (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+                {certificates.map((cert) => (
+                  <div
+                    key={cert.id}
+                    className={`rounded-2xl border overflow-hidden flex flex-col justify-between transition-all ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}
+                  >
+                    <div className={`relative aspect-[4/3] group ${darkMode ? 'bg-[#121915]' : 'bg-[#F8FAF8]'}`}>
+                      <img
+                        src={cert.imageUrl}
+                        alt={cert.title}
+                        onClick={() => setPreviewCertificate(cert)}
+                        className="w-full h-full object-contain p-2 cursor-pointer transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                      <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewCertificate(cert)}
+                          title="Perbesar sertifikat"
+                          className="p-1.5 rounded-lg bg-black/55 text-white hover:bg-black/75 backdrop-blur-sm transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCertificate(cert.id)}
+                          title="Hapus sertifikat"
+                          className="p-1.5 rounded-lg bg-rose-600/85 text-white hover:bg-rose-700 backdrop-blur-sm transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-4 space-y-3 border-t border-[#E2EBE5] dark:border-[#2A3B31]">
+                      <input
+                        type="text"
+                        value={cert.title}
+                        onChange={(e) => handleCertificateTitleChange(cert.id, e.target.value)}
+                        placeholder="Judul sertifikat"
+                        aria-label="Judul sertifikat"
+                        className={`w-full px-3 py-1.5 rounded-lg text-sm font-bold border transition-colors ${darkMode ? 'bg-[#141D18] border-[#2E3F35] text-white focus:border-[#6F9A82]' : 'bg-[#FAFCFA] border-[#DCE6E0] text-[#26382E] focus:border-[#4F745F]'}`}
+                      />
+                      <div className="flex items-center justify-between text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewCertificate(cert)}
+                          className="inline-flex items-center gap-1 font-semibold text-[#C7526D] dark:text-[#E58AA0] hover:underline"
+                        >
+                          <Eye className="w-3.5 h-3.5" /> Lihat Penuh
+                        </button>
+                        <label className="inline-flex items-center gap-1 font-semibold text-[#4F745F] dark:text-[#7EB595] hover:underline cursor-pointer">
+                          <ImagePlus className="w-3.5 h-3.5" /> Ganti Foto
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleReplaceCertificate(cert.id, e)}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
         {/* SECTION 7: KONTAK */}
-        <section id="kontak" className="max-w-6xl mx-auto px-5 py-20">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
-            Hubungi Saya
-          </p>
+        <section id="kontak" className="py-20">
+          <div className="max-w-6xl mx-auto px-5">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
+              Hubungi Saya
+            </p>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-3">
             Mari Terhubung dan Berkolaborasi
           </h2>
@@ -950,23 +1203,6 @@ export default function App() {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#4F745F] text-white hover:bg-[#3F5E4C] transition-all"
                   >
                     <Send className="w-3.5 h-3.5" /> Buka Mail Client
-                  </a>
-                </div>
-              </div>
-
-              {/* Download original HTML portfolio button */}
-              <div className={`p-5 rounded-2xl border ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-[#EAF1EC] border-[#D1DED5]'}`}>
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <h4 className="font-bold text-sm">Dokumen Portofolio HTML</h4>
-                    <p className="text-xs opacity-80">Berkas HTML standalone dengan pas foto latar biru</p>
-                  </div>
-                  <a
-                    href={htmlPortfolioPath}
-                    download="Portofolio_Sinta_Dwi_Aryani.html"
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#4F745F] text-white inline-flex items-center gap-1 shadow-sm hover:bg-[#3F5E4C]"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Unduh
                   </a>
                 </div>
               </div>
@@ -1038,6 +1274,7 @@ export default function App() {
               </form>
             </div>
           </div>
+          </div>
         </section>
       </main>
 
@@ -1105,81 +1342,65 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL: PROJECT DETAIL */}
-      {selectedProject && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setSelectedProject(null)}>
-          <div 
-            className={`max-w-2xl w-full rounded-3xl overflow-hidden border p-6 sm:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto ${darkMode ? 'bg-[#18231D] border-[#2E3F35]' : 'bg-white border-[#DCE6E0]'}`}
+      {/* MODAL: PRACTICE PHOTO LIGHTBOX */}
+      {previewPracticePhoto && previewPracticePhoto.imageUrl && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPreviewPracticePhoto(null)}>
+          <div
+            className={`max-w-2xl w-full rounded-3xl overflow-hidden border p-5 shadow-2xl relative ${darkMode ? 'bg-[#18231D] border-[#2E3F35]' : 'bg-white border-[#DCE6E0]'}`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <div>
-                <span className="text-xs font-bold px-2.5 py-1 rounded bg-[#FDF2F4] dark:bg-[#2A1D21] text-[#C7526D] dark:text-[#E58AA0]">
-                  Studi Kasus 0{selectedProject.id} · {selectedProject.category}
-                </span>
-                <h3 className="text-2xl font-bold mt-2 leading-tight">
-                  {selectedProject.title}
-                </h3>
+                <h4 className="font-bold text-base">{previewPracticePhoto.title}</h4>
+                <p className="text-xs text-zinc-500">{previewPracticePhoto.subtitle}</p>
               </div>
-              <button 
-                onClick={() => setSelectedProject(null)}
-                className="p-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 shrink-0"
+              <button
+                onClick={() => setPreviewPracticePhoto(null)}
+                className="p-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-
-            <div className="mt-6 space-y-6 text-sm">
-              <div>
-                <h4 className="font-bold text-xs uppercase tracking-wider text-[#4F745F] mb-2">Deskripsi Proyek</h4>
-                <p className={`leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#4A5D52]'}`}>
-                  {selectedProject.description}
-                </p>
-              </div>
-
-              <div>
-                <h4 className="font-bold text-xs uppercase tracking-wider text-[#4F745F] mb-3">Luaran & Artefak yang Dihasilkan</h4>
-                <div className="grid sm:grid-cols-2 gap-2.5">
-                  {selectedProject.deliverables.map((item, idx) => (
-                    <div key={idx} className={`p-3 rounded-xl border flex items-start gap-2 ${darkMode ? 'bg-[#141C17] border-[#25362B]' : 'bg-[#FAFCFA] border-[#E5EDE8]'}`}>
-                      <CheckCircle2 className="w-4 h-4 text-[#4F745F] shrink-0 mt-0.5" />
-                      <span className="text-xs font-medium">{item}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <h4 className="font-bold text-xs uppercase tracking-wider text-[#4F745F] mb-2">Dampak Solusi</h4>
-                <p className={`p-3.5 rounded-xl border ${darkMode ? 'bg-[#2A1D21] border-[#552E38] text-[#F3D7DF]' : 'bg-[#FDF2F4] border-[#F5D0D9] text-[#78283D]'}`}>
-                  {selectedProject.impact}
-                </p>
-              </div>
-
-              <div>
-                <h4 className="font-bold text-xs uppercase tracking-wider text-[#4F745F] mb-2">Perangkat Lunak & Metode</h4>
-                <div className="flex flex-wrap gap-2">
-                  {selectedProject.tools.map((tool, idx) => (
-                    <span key={idx} className="px-3 py-1 rounded-lg text-xs font-semibold bg-[#4F745F]/15 text-[#4F745F] dark:text-[#7EB595]">
-                      {tool}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 flex justify-end">
-                <button
-                  onClick={() => setSelectedProject(null)}
-                  className="px-5 py-2.5 rounded-xl font-semibold text-xs bg-[#4F745F] text-white hover:bg-[#3F5E4C] transition-colors"
-                >
-                  Tutup Tinjauan
-                </button>
-              </div>
+            <div className="mt-4 rounded-2xl overflow-hidden bg-black/10 flex items-center justify-center max-h-[70vh]">
+              <img
+                src={previewPracticePhoto.imageUrl}
+                alt={previewPracticePhoto.title}
+                className="w-full h-full object-contain max-h-[70vh]"
+              />
             </div>
           </div>
         </div>
       )}
 
+      {/* MODAL: CERTIFICATE LIGHTBOX */}
+      {previewCertificate && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPreviewCertificate(null)}>
+          <div
+            className={`max-w-3xl w-full rounded-3xl overflow-hidden border p-5 shadow-2xl relative ${darkMode ? 'bg-[#18231D] border-[#2E3F35]' : 'bg-white border-[#DCE6E0]'}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center gap-2">
+                <Award className="w-5 h-5 text-[#4F745F] dark:text-[#7EB595]" />
+                <h4 className="font-bold text-base">{previewCertificate.title}</h4>
+              </div>
+              <button
+                onClick={() => setPreviewCertificate(null)}
+                className="p-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="mt-4 rounded-2xl overflow-hidden bg-black/10 flex items-center justify-center max-h-[75vh]">
+              <img
+                src={previewCertificate.imageUrl}
+                alt={previewCertificate.title}
+                className="w-full h-full object-contain max-h-[75vh]"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
