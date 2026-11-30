@@ -86,7 +86,7 @@ export default function App() {
     },
     {
       id: 'praktek-4',
-      title: 'Dokumentasi Praktek Lainnya',
+      title: 'Dokumentasi Praktikum Lainnya',
       subtitle: 'Kegiatan praktikum laboratorium & analisis data',
       imageUrl: null
     }
@@ -535,40 +535,6 @@ export default function App() {
           </div>
         </section>
 
-        {/* FOUR PILLARS BAR */}
-        <section className={`border-y py-6 ${darkMode ? 'bg-[#16201A] border-[#26382E]' : 'bg-[#F3F7F4] border-[#D1DED5]'}`}>
-          <div className="max-w-6xl mx-auto px-5 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-            <div className="flex items-start gap-3">
-              <span className="font-extrabold text-[#C7526D] text-lg leading-none">01.</span>
-              <div>
-                <h4 className="font-bold text-sm leading-snug">Analisis Kebutuhan</h4>
-                <p className={`text-xs mt-0.5 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>Identifikasi & alur sistem</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="font-extrabold text-[#C7526D] text-lg leading-none">02.</span>
-              <div>
-                <h4 className="font-bold text-sm leading-snug">Pengelolaan Data</h4>
-                <p className={`text-xs mt-0.5 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>Basis data & spreadsheet</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="font-extrabold text-[#C7526D] text-lg leading-none">03.</span>
-              <div>
-                <h4 className="font-bold text-sm leading-snug">Logika Pemrograman</h4>
-                <p className={`text-xs mt-0.5 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>Algoritma solusi digital</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="font-extrabold text-[#C7526D] text-lg leading-none">04.</span>
-              <div>
-                <h4 className="font-bold text-sm leading-snug">Teknologi Bisnis</h4>
-                <p className={`text-xs mt-0.5 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>Efisiensi & nilai strategis</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* SECTION 1: PROFIL DIRI */}
         <section id="profil" className="max-w-6xl mx-auto px-5 py-20">
           <div>
@@ -723,14 +689,14 @@ export default function App() {
               </div>
             </div>
 
-            {/* Kolom Foto Praktek */}
+            {/* Kolom Dokumentasi Praktikum */}
             <div className="mt-10">
               <div className="mb-4">
                 <h3 className="text-lg font-bold tracking-tight">
-                  Foto Praktek
+                  Dokumentasi Praktikum
                 </h3>
                 <p className={`text-xs mt-0.5 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Klik kolom di bawah untuk menambahkan atau melihat foto dokumentasi praktek.
+                  Klik kolom di bawah untuk menambahkan atau melihat foto dokumentasi praktikum.
                 </p>
               </div>
 
@@ -774,7 +740,7 @@ export default function App() {
                             <Camera className="w-5 h-5" />
                           </div>
                           <span className="text-xs font-bold text-[#4F745F] dark:text-[#7EB595]">
-                            + Tambah Foto Praktek
+                            + Tambah Foto Praktikum
                           </span>
                           <span className={`text-[11px] mt-1 ${darkMode ? 'text-[#869E90]' : 'text-[#6A8073]'}`}>
                             Klik untuk unggah gambar
