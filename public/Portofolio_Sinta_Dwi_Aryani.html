@@ -92,10 +92,10 @@ input:focus,textarea:focus{outline:none;border-color:var(--pri)}
  </div>
  <h3 class="font-bold text-lg mt-8">Dokumentasi Praktikum</h3>
  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-  <figure class="card overflow-hidden"><div class="aspect-[4/3] flex items-center justify-center mu text-xs p-4 text-center" style="background:var(--bg2)">Dokumentasi Praktikum 1</div><figcaption class="p-3 text-xs font-semibold">Analisis Bakteri Koloni dalam Air</figcaption></figure>
-  <figure class="card overflow-hidden"><div class="aspect-[4/3] flex items-center justify-center mu text-xs p-4 text-center" style="background:var(--bg2)">Dokumentasi Praktikum 2</div><figcaption class="p-3 text-xs font-semibold">Standarisasi Larutan</figcaption></figure>
-  <figure class="card overflow-hidden"><div class="aspect-[4/3] flex items-center justify-center mu text-xs p-4 text-center" style="background:var(--bg2)">Dokumentasi Praktikum 3</div><figcaption class="p-3 text-xs font-semibold">Distilasi Etanol</figcaption></figure>
-  <figure class="card overflow-hidden"><div class="aspect-[4/3] flex items-center justify-center mu text-xs p-4 text-center" style="background:var(--bg2)">Dokumentasi Praktikum 4</div><figcaption class="p-3 text-xs font-semibold">Dokumentasi Praktikum Lainnya</figcaption></figure>
+  <figure class="card overflow-hidden"><img src="/assets/aistudio/bakteri_koloni_4a99018d.jpeg" alt="Analisis Bakteri Koloni dalam Air" class="w-full aspect-[4/3] object-cover"><figcaption class="p-3 text-xs font-semibold">Analisis Bakteri Koloni dalam Air</figcaption></figure>
+  <figure class="card overflow-hidden"><img src="/assets/aistudio/larutan_31052180.jpeg" alt="Standarisasi Larutan" class="w-full aspect-[4/3] object-cover"><figcaption class="p-3 text-xs font-semibold">Standarisasi Larutan</figcaption></figure>
+  <figure class="card overflow-hidden"><img src="/assets/aistudio/WhatsApp_Image_2026-11-30_at_22.26.01_15dadc14.jpeg" alt="Distilasi Etanol" class="w-full aspect-[4/3] object-cover"><figcaption class="p-3 text-xs font-semibold">Distilasi Etanol</figcaption></figure>
+  <figure class="card overflow-hidden"><img src="/assets/aistudio/WhatsApp_Image_2026-11-30_at_22.18.34_2a3fc2e4.jpeg" alt="Dokumentasi Praktikum Lainnya" class="w-full aspect-[4/3] object-cover"><figcaption class="p-3 text-xs font-semibold">Dokumentasi Praktikum Lainnya</figcaption></figure>
  </div>
 </div></section>
 
@@ -132,13 +132,11 @@ input:focus,textarea:focus{outline:none;border-color:var(--pri)}
 <section id="sertifikat" class="bg2 py-20 reveal"><div class="max-w-6xl mx-auto px-5">
  <p class="kick">06 · Sertifikat</p>
  <h2 class="text-2xl sm:text-3xl font-bold mt-2">Dokumentasi Sertifikat</h2>
- <p class="mu text-sm sm:text-base mt-3 max-w-3xl">Unggah dan tampilkan foto sertifikat PKL, pelatihan, maupun pencapaian akademik.</p>
- <label class="card mt-6 p-8 flex flex-col items-center justify-center text-center cursor-pointer" style="border-style:dashed">
-  <span class="font-bold pri">+ Klik untuk Memasukkan Foto Sertifikat</span>
-  <span class="mu text-xs mt-1">Mendukung format gambar (.jpg, .png, .jpeg)</span>
-  <input id="cert-in" type="file" accept="image/*" multiple class="hidden">
- </label>
- <div id="cert-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-6"></div>
+ <p class="mu text-sm sm:text-base mt-3 max-w-3xl">Sertifikat kompetensi keahlian dan Praktik Kerja Lapangan (PKL).</p>
+ <div class="grid md:grid-cols-2 gap-6 mt-6">
+  <figure class="card overflow-hidden"><img src="/assets/aistudio/sertifikat_kompetensi__9d390ab0.jpg" alt="Sertifikat Kompetensi BNSP KKNI Level II" class="w-full aspect-[4/3] object-contain p-3"><figcaption class="p-4 text-sm font-bold">Sertifikat Kompetensi BNSP · KKNI Level II<p class="mu text-xs font-normal mt-1">Analisis Pengujian Laboratorium · LSP SMK Tunas Harapan Pati (24 Mei 2025)</p></figcaption></figure>
+  <figure class="card overflow-hidden"><img src="/assets/aistudio/sertifikat_praktek_kerja_lapangan__68faec5e.jpg" alt="Sertifikat PKL PT. PGT Cimanggu" class="w-full aspect-[4/3] object-contain p-3"><figcaption class="p-4 text-sm font-bold">Sertifikat Praktik Kerja Lapangan (PKL)<p class="mu text-xs font-normal mt-1">PT. PGT Cimanggu · SMK Farmasi Majenang (24 Juni – 23 November 2024)</p></figcaption></figure>
+ </div>
 </div></section>
 
 <section id="kontak" class="max-w-6xl mx-auto px-5 py-20 reveal">
@@ -155,6 +153,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--pri)}
    <input id="e" type="email" required placeholder="Email Anda" aria-label="Email">
    <textarea id="m" rows="4" required placeholder="Pesan Anda" aria-label="Pesan"></textarea>
    <button type="submit" class="btn btn-p">Kirim Pesan</button>
+   <p id="fmsg" class="text-xs mu hidden"></p>
   </form>
  </div>
 </section>
@@ -171,11 +170,11 @@ document.getElementById('cp').onclick=function(){var b=this,t='sintaryn27@gmail.
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Tersalin ✓'}).catch(function(){b.textContent='Salin manual: '+t});
  setTimeout(function(){b.textContent='Salin Email'},2200)};
 document.getElementById('fm').onsubmit=function(ev){ev.preventDefault();
- var s=encodeURIComponent('Pesan dari '+n.value),b=encodeURIComponent(m.value+'\n\nDari: '+n.value+' ('+e.value+')');
- location.href='mailto:sintaryn27@gmail.com?subject='+s+'&body='+b};
+ var fm=this,st=document.getElementById('fmsg');st.classList.remove('hidden');st.textContent='Mengirim pesan...';
+ fetch('https://formsubmit.co/ajax/sintaryn27@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({name:n.value,email:e.value,message:m.value,_subject:'Pesan Portofolio dari '+n.value,_captcha:'false'})})
+ .then(function(r){return r.json()}).then(function(){st.textContent='Pesan berhasil dikirim! Terima kasih.';fm.reset()})
+ .catch(function(){st.textContent='Gagal mengirim langsung. Silakan salin email sintaryn27@gmail.com.'})};
 var f=document.getElementById('foto');if(f.getAttribute('src')){f.classList.remove('hidden');document.getElementById('ph').classList.add('hidden')}
-var ci=document.getElementById('cert-in'),cg=document.getElementById('cert-grid');
-if(ci&&cg){ci.onchange=function(ev){Array.from(ev.target.files||[]).forEach(function(file){var r=new FileReader();r.onload=function(){var f=document.createElement('figure');f.className='card overflow-hidden';f.innerHTML='<img class="w-full aspect-[4/3] object-contain p-2" src="'+r.result+'" alt="Sertifikat"><figcaption class="p-3 text-xs font-semibold">'+file.name.replace(/\.[^/.]+$/,'')+'</figcaption>';cg.appendChild(f)};r.readAsDataURL(file)});ev.target.value=''}}
 var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}})},{threshold:.1});
 document.querySelectorAll('.reveal').forEach(function(x){io.observe(x)});
 </script>

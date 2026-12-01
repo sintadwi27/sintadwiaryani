@@ -7,11 +7,8 @@ import React, { useState, useEffect } from 'react';
 import {
   User,
   Mail,
-  FileText,
   Check,
   Copy,
-  ExternalLink,
-  ChevronRight,
   Download,
   Code2,
   Database,
@@ -30,15 +27,11 @@ import {
   ShieldCheck,
   Eye,
   CheckCircle2,
-  PhoneCall,
   Laptop,
   FlaskConical,
   Microscope,
   Droplets,
-  ImagePlus,
-  Trash2,
   GraduationCap,
-  Camera,
   Award
 } from 'lucide-react';
 
@@ -46,12 +39,13 @@ interface PracticePhoto {
   id: string;
   title: string;
   subtitle: string;
-  imageUrl: string | null;
+  imageUrl: string;
 }
 
 interface CertificatePhoto {
   id: string;
   title: string;
+  subtitle: string;
   imageUrl: string;
 }
 
@@ -63,62 +57,51 @@ export default function App() {
   const [photoModalOpen, setPhotoModalOpen] = useState<boolean>(false);
   const [previewPracticePhoto, setPreviewPracticePhoto] = useState<PracticePhoto | null>(null);
   const [previewCertificate, setPreviewCertificate] = useState<CertificatePhoto | null>(null);
-  const [contactSuccess, setContactSuccess] = useState<boolean>(false);
+  const [contactSending, setContactSending] = useState<boolean>(false);
+  const [contactSuccess, setContactSuccess] = useState<string>('');
+  const [contactError, setContactError] = useState<string>('');
 
-  const defaultPracticePhotos: PracticePhoto[] = [
+  const practicePhotos: PracticePhoto[] = [
     {
       id: 'praktek-1',
       title: 'Analisis Bakteri Koloni dalam Air',
       subtitle: 'Pengujian mikrobiologi & penghitungan koloni sampel air',
-      imageUrl: null
+      imageUrl: '/assets/aistudio/bakteri_koloni_4a99018d.jpeg'
     },
     {
       id: 'praktek-2',
       title: 'Standarisasi Larutan',
       subtitle: 'Praktikum titrasi & penentuan konsentrasi larutan baku',
-      imageUrl: null
+      imageUrl: '/assets/aistudio/larutan_31052180.jpeg'
     },
     {
       id: 'praktek-3',
       title: 'Distilasi Etanol',
       subtitle: 'Pemisahan & pemurnian etanol dengan metode distilasi',
-      imageUrl: null
+      imageUrl: '/assets/aistudio/WhatsApp_Image_2026-11-30_at_22.26.01_15dadc14.jpeg'
     },
     {
       id: 'praktek-4',
       title: 'Dokumentasi Praktikum Lainnya',
-      subtitle: 'Kegiatan praktikum laboratorium & analisis data',
-      imageUrl: null
+      subtitle: 'Kegiatan praktikum pemanasan sampel & analisis laboratorium',
+      imageUrl: '/assets/aistudio/WhatsApp_Image_2026-11-30_at_22.18.34_2a3fc2e4.jpeg'
     }
   ];
 
-  const [practicePhotos, setPracticePhotos] = useState<PracticePhoto[]>(() => {
-    try {
-      const saved = localStorage.getItem('sinta_practice_photos_v1');
-      if (saved) {
-        const parsed = JSON.parse(saved) as PracticePhoto[];
-        return defaultPracticePhotos.map((def) => {
-          const match = parsed.find((item) => item.id === def.id);
-          return match ? { ...def, imageUrl: match.imageUrl } : def;
-        });
-      }
-    } catch {
-      // ignore storage errors
+  const certificates: CertificatePhoto[] = [
+    {
+      id: 'cert-1',
+      title: 'Sertifikat Kompetensi BNSP · KKNI Level II',
+      subtitle: 'Analisis Pengujian Laboratorium · LSP SMK Tunas Harapan Pati (24 Mei 2025)',
+      imageUrl: '/assets/aistudio/sertifikat_kompetensi__9d390ab0.jpg'
+    },
+    {
+      id: 'cert-2',
+      title: 'Sertifikat Praktik Kerja Lapangan (PKL)',
+      subtitle: 'PT. PGT Cimanggu · SMK Farmasi Majenang (24 Juni – 23 November 2024)',
+      imageUrl: '/assets/aistudio/sertifikat_praktek_kerja_lapangan__68faec5e.jpg'
     }
-    return defaultPracticePhotos;
-  });
-
-  const [certificates, setCertificates] = useState<CertificatePhoto[]>(() => {
-    try {
-      const saved = localStorage.getItem('sinta_certificates_v1');
-      if (saved) {
-        return JSON.parse(saved) as CertificatePhoto[];
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return [];
-  });
+  ];
 
   const [formData, setFormData] = useState({
     name: '',
@@ -136,113 +119,6 @@ export default function App() {
     }
   }, [darkMode]);
 
-  const savePracticePhotos = (updated: PracticePhoto[]) => {
-    setPracticePhotos(updated);
-    try {
-      localStorage.setItem('sinta_practice_photos_v1', JSON.stringify(updated));
-    } catch {
-      // ignore quota errors
-    }
-  };
-
-  const handlePracticePhotoUpload = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : null;
-      if (result) {
-        const updated = practicePhotos.map((item) =>
-          item.id === id ? { ...item, imageUrl: result } : item
-        );
-        savePracticePhotos(updated);
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
-
-  const handleRemovePracticePhoto = (id: string) => {
-    const updated = practicePhotos.map((item) =>
-      item.id === id ? { ...item, imageUrl: null } : item
-    );
-    savePracticePhotos(updated);
-  };
-
-  const saveCertificates = (updated: CertificatePhoto[]) => {
-    setCertificates(updated);
-    try {
-      localStorage.setItem('sinta_certificates_v1', JSON.stringify(updated));
-    } catch {
-      // ignore quota errors
-    }
-  };
-
-  const handleCertificateUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
-
-    Promise.all(
-      files.map(
-        (file, idx) =>
-          new Promise<CertificatePhoto | null>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => {
-              const result = typeof reader.result === 'string' ? reader.result : null;
-              if (!result) {
-                resolve(null);
-                return;
-              }
-              const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
-              resolve({
-                id: `cert-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
-                title: cleanName || `Sertifikat ${certificates.length + idx + 1}`,
-                imageUrl: result
-              });
-            };
-            reader.onerror = () => resolve(null);
-            reader.readAsDataURL(file);
-          })
-      )
-    ).then((loaded) => {
-      const valid = loaded.filter((item): item is CertificatePhoto => item !== null);
-      if (valid.length > 0) {
-        saveCertificates([...certificates, ...valid]);
-      }
-    });
-
-    e.target.value = '';
-  };
-
-  const handleReplaceCertificate = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : null;
-      if (result) {
-        const updated = certificates.map((item) =>
-          item.id === id ? { ...item, imageUrl: result } : item
-        );
-        saveCertificates(updated);
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
-
-  const handleCertificateTitleChange = (id: string, title: string) => {
-    const updated = certificates.map((item) =>
-      item.id === id ? { ...item, title } : item
-    );
-    saveCertificates(updated);
-  };
-
-  const handleRemoveCertificate = (id: string) => {
-    const updated = certificates.filter((item) => item.id !== id);
-    saveCertificates(updated);
-  };
-
   const handleCopyEmail = () => {
     navigator.clipboard.writeText('sintaryn27@gmail.com').then(() => {
       setCopiedEmail(true);
@@ -253,13 +129,43 @@ export default function App() {
     });
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`Pesan Portofolio dari ${formData.name}`);
-    const body = encodeURIComponent(`${formData.message}\n\nPengirim: ${formData.name}\nEmail: ${formData.email}`);
-    window.location.href = `mailto:sintaryn27@gmail.com?subject=${subject}&body=${body}`;
-    setContactSuccess(true);
-    setTimeout(() => setContactSuccess(false), 5000);
+    setContactSending(true);
+    setContactSuccess('');
+    setContactError('');
+
+    try {
+      const response = await fetch('https://formsubmit.co/ajax/sintaryn27@gmail.com', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          message: formData.message.trim(),
+          _subject: `Pesan Portofolio dari ${formData.name.trim()}`,
+          _captcha: 'false'
+        })
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && (data.success === true || data.success === 'true')) {
+        setContactSuccess('Pesan Anda berhasil dikirim langsung! Terima kasih telah menghubungi.');
+        setFormData({ name: '', email: '', message: '' });
+      } else if (typeof data.message === 'string' && data.message.toLowerCase().includes('activation')) {
+        setContactSuccess('Pesan Anda diterima. Pemilik situs perlu mengonfirmasi aktivasi formulir satu kali melalui email sintaryn27@gmail.com.');
+        setFormData({ name: '', email: '', message: '' });
+      } else {
+        setContactError('Gagal mengirim pesan saat ini. Silakan salin alamat email sintaryn27@gmail.com atau coba kembali beberapa saat lagi.');
+      }
+    } catch {
+      setContactError('Tidak dapat terhubung ke layanan pengiriman pesan. Silakan salin alamat email sintaryn27@gmail.com untuk menghubungi langsung.');
+    } finally {
+      setContactSending(false);
+    }
   };
 
   const technicalSkills = [
@@ -696,7 +602,7 @@ export default function App() {
                   Dokumentasi Praktikum
                 </h3>
                 <p className={`text-xs mt-0.5 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Klik kolom di bawah untuk menambahkan atau melihat foto dokumentasi praktikum.
+                  Klik foto untuk melihat dokumentasi kegiatan praktikum laboratorium dalam ukuran penuh.
                 </p>
               </div>
 
@@ -706,53 +612,20 @@ export default function App() {
                     key={item.id}
                     className={`rounded-2xl border overflow-hidden flex flex-col justify-between transition-all ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}
                   >
-                    <div className="relative aspect-[4/3] bg-[#EAF1EC] dark:bg-[#131C17] group">
-                      {item.imageUrl ? (
-                        <>
-                          <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            onClick={() => setPreviewPracticePhoto(item)}
-                            className="w-full h-full object-cover cursor-pointer transition-transform duration-300 group-hover:scale-105"
-                          />
-                          <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPracticePhoto(item)}
-                              title="Perbesar foto"
-                              className="p-1.5 rounded-lg bg-black/55 text-white hover:bg-black/75 backdrop-blur-sm transition-colors"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleRemovePracticePhoto(item.id)}
-                              title="Hapus foto"
-                              className="p-1.5 rounded-lg bg-rose-600/85 text-white hover:bg-rose-700 backdrop-blur-sm transition-colors"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </>
-                      ) : (
-                        <label className="w-full h-full flex flex-col items-center justify-center p-4 text-center cursor-pointer border-2 border-dashed border-transparent hover:border-[#4F745F]/50 transition-colors">
-                          <div className="w-11 h-11 rounded-full bg-[#4F745F]/15 text-[#4F745F] dark:text-[#7EB595] flex items-center justify-center mb-2.5">
-                            <Camera className="w-5 h-5" />
-                          </div>
-                          <span className="text-xs font-bold text-[#4F745F] dark:text-[#7EB595]">
-                            + Tambah Foto Praktikum
-                          </span>
-                          <span className={`text-[11px] mt-1 ${darkMode ? 'text-[#869E90]' : 'text-[#6A8073]'}`}>
-                            Klik untuk unggah gambar
-                          </span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => handlePracticePhotoUpload(item.id, e)}
-                          />
-                        </label>
-                      )}
+                    <div
+                      className="relative aspect-[4/3] bg-[#EAF1EC] dark:bg-[#131C17] group cursor-pointer"
+                      onClick={() => setPreviewPracticePhoto(item)}
+                    >
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-end justify-end p-3">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-black/55 backdrop-blur-sm px-2.5 py-1 rounded-lg">
+                          <Eye className="w-3.5 h-3.5" /> Perbesar
+                        </span>
+                      </div>
                     </div>
 
                     <div className="p-4 flex-1 flex flex-col justify-between">
@@ -762,17 +635,6 @@ export default function App() {
                           {item.subtitle}
                         </p>
                       </div>
-                      {item.imageUrl && (
-                        <label className="mt-3 pt-2.5 border-t border-[#E2EBE5] dark:border-[#2A3B31] inline-flex items-center gap-1.5 text-xs font-semibold text-[#4F745F] dark:text-[#7EB595] hover:underline cursor-pointer">
-                          <ImagePlus className="w-3.5 h-3.5" /> Ganti Foto
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => handlePracticePhotoUpload(item.id, e)}
-                          />
-                        </label>
-                      )}
                     </div>
                   </div>
                 ))}
@@ -1015,116 +877,66 @@ export default function App() {
         {/* SECTION 6: SERTIFIKAT */}
         <section id="sertifikat" className={`py-20 border-y ${darkMode ? 'bg-[#16201A] border-[#26382E]' : 'bg-[#F3F7F4] border-[#D1DED5]'}`}>
           <div className="max-w-6xl mx-auto px-5">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
-                  06 · Sertifikat
-                </p>
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-2">
-                  Dokumentasi Sertifikat
-                </h2>
-                <p className={`text-sm sm:text-base max-w-3xl leading-relaxed mt-3 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Unggah dan tampilkan foto sertifikat PKL, pelatihan, maupun pencapaian akademik di sini.
-                </p>
-              </div>
-
-              <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#4F745F] hover:bg-[#3F5E4C] text-white shadow-sm cursor-pointer transition-all self-start sm:self-auto shrink-0">
-                <ImagePlus className="w-4 h-4" /> Tambah Foto Sertifikat
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                  onChange={handleCertificateUpload}
-                />
-              </label>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#C7526D] dark:text-[#E58AA0]">
+                06 · Sertifikat
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-2">
+                Dokumentasi Sertifikat
+              </h2>
+              <p className={`text-sm sm:text-base max-w-3xl leading-relaxed mt-3 ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                Sertifikat kompetensi keahlian dan Praktik Kerja Lapangan (PKL). Klik foto untuk melihat dalam ukuran penuh.
+              </p>
             </div>
 
-            {certificates.length === 0 ? (
-              <label className={`mt-8 rounded-2xl border-2 border-dashed p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${darkMode ? 'bg-[#18231D] border-[#344C3D] hover:border-[#6F9A82]' : 'bg-white border-[#C8D8CE] hover:border-[#4F745F]'}`}>
-                <div className="w-14 h-14 rounded-2xl bg-[#4F745F]/15 text-[#4F745F] dark:text-[#7EB595] flex items-center justify-center mb-3">
-                  <Award className="w-7 h-7" />
-                </div>
-                <p className="font-bold text-base">
-                  Klik untuk Memasukkan Foto Sertifikat
-                </p>
-                <p className={`text-xs mt-1.5 max-w-md ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
-                  Mendukung format gambar (.jpg, .png, .jpeg). Anda dapat memilih satu atau beberapa foto sertifikat sekaligus.
-                </p>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                  onChange={handleCertificateUpload}
-                />
-              </label>
-            ) : (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-                {certificates.map((cert) => (
+            <div className="grid md:grid-cols-2 gap-6 mt-8">
+              {certificates.map((cert) => (
+                <div
+                  key={cert.id}
+                  className={`rounded-2xl border overflow-hidden flex flex-col justify-between transition-all ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}
+                >
                   <div
-                    key={cert.id}
-                    className={`rounded-2xl border overflow-hidden flex flex-col justify-between transition-all ${darkMode ? 'bg-[#1D2B23] border-[#344C3D]' : 'bg-white border-[#DCE6E0] shadow-sm'}`}
+                    className={`relative aspect-[4/3] group cursor-pointer ${darkMode ? 'bg-[#121915]' : 'bg-[#F8FAF8]'}`}
+                    onClick={() => setPreviewCertificate(cert)}
                   >
-                    <div className={`relative aspect-[4/3] group ${darkMode ? 'bg-[#121915]' : 'bg-[#F8FAF8]'}`}>
-                      <img
-                        src={cert.imageUrl}
-                        alt={cert.title}
-                        onClick={() => setPreviewCertificate(cert)}
-                        className="w-full h-full object-contain p-2 cursor-pointer transition-transform duration-300 group-hover:scale-[1.02]"
-                      />
-                      <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewCertificate(cert)}
-                          title="Perbesar sertifikat"
-                          className="p-1.5 rounded-lg bg-black/55 text-white hover:bg-black/75 backdrop-blur-sm transition-colors"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveCertificate(cert.id)}
-                          title="Hapus sertifikat"
-                          className="p-1.5 rounded-lg bg-rose-600/85 text-white hover:bg-rose-700 backdrop-blur-sm transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="p-4 space-y-3 border-t border-[#E2EBE5] dark:border-[#2A3B31]">
-                      <input
-                        type="text"
-                        value={cert.title}
-                        onChange={(e) => handleCertificateTitleChange(cert.id, e.target.value)}
-                        placeholder="Judul sertifikat"
-                        aria-label="Judul sertifikat"
-                        className={`w-full px-3 py-1.5 rounded-lg text-sm font-bold border transition-colors ${darkMode ? 'bg-[#141D18] border-[#2E3F35] text-white focus:border-[#6F9A82]' : 'bg-[#FAFCFA] border-[#DCE6E0] text-[#26382E] focus:border-[#4F745F]'}`}
-                      />
-                      <div className="flex items-center justify-between text-xs">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewCertificate(cert)}
-                          className="inline-flex items-center gap-1 font-semibold text-[#C7526D] dark:text-[#E58AA0] hover:underline"
-                        >
-                          <Eye className="w-3.5 h-3.5" /> Lihat Penuh
-                        </button>
-                        <label className="inline-flex items-center gap-1 font-semibold text-[#4F745F] dark:text-[#7EB595] hover:underline cursor-pointer">
-                          <ImagePlus className="w-3.5 h-3.5" /> Ganti Foto
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => handleReplaceCertificate(cert.id, e)}
-                          />
-                        </label>
-                      </div>
+                    <img
+                      src={cert.imageUrl}
+                      alt={cert.title}
+                      className="w-full h-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                    <div className="absolute top-3 right-3">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewCertificate(cert);
+                        }}
+                        title="Perbesar sertifikat"
+                        className="p-2 rounded-lg bg-black/55 text-white hover:bg-black/75 backdrop-blur-sm transition-colors"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
+
+                  <div className="p-5 flex items-start justify-between gap-4 border-t border-[#E2EBE5] dark:border-[#2A3B31]">
+                    <div>
+                      <h3 className="font-bold text-base leading-snug">{cert.title}</h3>
+                      <p className={`text-xs mt-1 leading-relaxed ${darkMode ? 'text-[#A3B5AA]' : 'text-[#5D7266]'}`}>
+                        {cert.subtitle}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewCertificate(cert)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C7526D] dark:text-[#E58AA0] hover:underline shrink-0"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> Lihat Penuh
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -1180,9 +992,15 @@ export default function App() {
                 <h3 className="font-bold text-lg">Kirim Pesan Langsung</h3>
                 
                 {contactSuccess && (
-                  <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    Pesan Anda disiapkan di aplikasi email default. Terima kasih!
+                  <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>{contactSuccess}</span>
+                  </div>
+                )}
+
+                {contactError && (
+                  <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-semibold">
+                    {contactError}
                   </div>
                 )}
 
@@ -1233,9 +1051,10 @@ export default function App() {
 
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-xl font-semibold text-sm bg-[#4F745F] hover:bg-[#3F5E4C] text-white shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-[0.99]"
+                  disabled={contactSending}
+                  className="w-full py-3 rounded-xl font-semibold text-sm bg-[#4F745F] hover:bg-[#3F5E4C] disabled:opacity-60 text-white shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-[0.99]"
                 >
-                  <Send className="w-4 h-4" /> Kirim Pesan Sekarang
+                  <Send className="w-4 h-4" /> {contactSending ? 'Mengirim Pesan...' : 'Kirim Pesan Sekarang'}
                 </button>
               </form>
             </div>
@@ -1346,9 +1165,12 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center gap-2">
-                <Award className="w-5 h-5 text-[#4F745F] dark:text-[#7EB595]" />
-                <h4 className="font-bold text-base">{previewCertificate.title}</h4>
+              <div className="flex items-start gap-2.5">
+                <Award className="w-5 h-5 text-[#4F745F] dark:text-[#7EB595] shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-bold text-base">{previewCertificate.title}</h4>
+                  <p className="text-xs text-zinc-500">{previewCertificate.subtitle}</p>
+                </div>
               </div>
               <button
                 onClick={() => setPreviewCertificate(null)}
